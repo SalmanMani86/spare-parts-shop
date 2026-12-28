@@ -2,7 +2,7 @@ import os
 import uuid
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
 from werkzeug.utils import secure_filename
-from models import db, Product, Category, Roll
+from models import db, Product, Category, Roll, ShopSettings
 
 bp = Blueprint('products', __name__, url_prefix='/products')
 
@@ -36,6 +36,19 @@ def index():
     categories = Category.query.order_by(Category.name).all()
     return render_template('products/list.html', products=products, categories=categories,
                            selected_category=category_id, search=search)
+
+
+@bp.route('/low-stock')
+def low_stock():
+    all_products = Product.query.filter(Product.is_active == True).order_by(Product.name).all()
+    low_items = [p for p in all_products if p.is_low_stock and p.current_stock > 0]
+    out_of_stock = [p for p in all_products if p.current_stock <= 0]
+    low_rolls = Roll.query.filter(Roll.status == 'active', Roll.remaining_length <= 5).all()
+    settings = ShopSettings.query.first()
+    shop_phone = settings.phone if settings else ''
+    return render_template('products/low_stock.html',
+                           low_items=low_items, out_of_stock=out_of_stock,
+                           low_rolls=low_rolls, shop_phone=shop_phone)
 
 
 @bp.route('/add', methods=['GET', 'POST'])

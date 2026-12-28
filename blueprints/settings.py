@@ -1,5 +1,6 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, current_app, jsonify
 from models import db, ShopSettings, BackupLog
+from whatsapp_notifier import send_low_stock_alert, build_low_stock_message, send_whatsapp
 import os
 
 bp = Blueprint('settings', __name__, url_prefix='/settings')
@@ -69,3 +70,45 @@ def restore_backup(filename):
         else:
             flash('Restore failed.', 'error')
     return redirect(url_for('settings.backup_page'))
+
+
+@bp.route('/whatsapp', methods=['GET', 'POST'])
+def whatsapp():
+    settings = ShopSettings.query.first()
+    if request.method == 'POST':
+        settings.whatsapp_number = request.form.get('whatsapp_number', '').strip()
+        settings.whatsapp_apikey = request.form.get('whatsapp_apikey', '').strip()
+        settings.whatsapp_auto_enabled = request.form.get('whatsapp_auto_enabled') == 'on'
+        settings.whatsapp_auto_time = request.form.get('whatsapp_auto_time', '22:00')
+        db.session.commit()
+        flash('WhatsApp settings saved.', 'success')
+        return redirect(url_for('settings.whatsapp'))
+    return render_template('settings/whatsapp.html', settings=settings)
+
+
+@bp.route('/whatsapp/test', methods=['POST'])
+def whatsapp_test():
+    settings = ShopSettings.query.first()
+    if not settings or not settings.whatsapp_number or not settings.whatsapp_apikey:
+        return jsonify({'error': 'Configure WhatsApp number and API key first'}), 400
+    msg = build_low_stock_message(current_app._get_current_object())
+    if not msg:
+        msg = '✅ *Shop Manager Test*\nWhatsApp alerts are working! No low stock items right now.'
+    success = send_whatsapp(settings.whatsapp_number, settings.whatsapp_apikey, msg)
+    if success:
+        return jsonify({'success': True, 'message': 'Alert sent to your WhatsApp!'})
+    return jsonify({'error': 'Failed to send. Check your number and API key.'}), 400
+
+
+@bp.route('/whatsapp/send-now', methods=['POST'])
+def whatsapp_send_now():
+    settings = ShopSettings.query.first()
+    if not settings or not settings.whatsapp_number or not settings.whatsapp_apikey:
+        flash('Configure WhatsApp settings first.', 'error')
+        return redirect(url_for('settings.whatsapp'))
+    success = send_low_stock_alert(current_app._get_current_object())
+    if success:
+        flash('Low stock alert sent to your WhatsApp!', 'success')
+    else:
+        flash('No low stock items to report, or send failed.', 'warning')
+    return redirect(request.referrer or url_for('products.low_stock'))

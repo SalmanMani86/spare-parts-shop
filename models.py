@@ -16,6 +16,10 @@ class ShopSettings(db.Model):
     next_invoice_number = db.Column(db.Integer, default=1)
     backup_interval_hours = db.Column(db.Integer, default=4)
     backup_folder = db.Column(db.String(500), default='')
+    whatsapp_number = db.Column(db.String(50), default='')
+    whatsapp_apikey = db.Column(db.String(100), default='')
+    whatsapp_auto_enabled = db.Column(db.Boolean, default=False)
+    whatsapp_auto_time = db.Column(db.String(10), default='22:00')
     created_at = db.Column(db.DateTime, default=datetime.now)
 
 

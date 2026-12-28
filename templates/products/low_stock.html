@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Low Stock Alerts - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-gray-900">Low Stock Alerts</h2>
+            <p class="text-sm text-gray-500">
+                <span class="text-red-600 font-semibold">{{ out_of_stock|length }}</span> out of stock
+                <span class="mx-1">&middot;</span>
+                <span class="text-orange-600 font-semibold">{{ low_items|length }}</span> running low
+                <span class="mx-1">&middot;</span>
+                <span class="text-amber-600 font-semibold">{{ low_rolls|length }}</span> rolls low
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <form action="/settings/whatsapp/send-now" method="POST" class="w-full sm:w-auto">
+                <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-2.5 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                    Send to WhatsApp
+                </button>
+            </form>
+            <button onclick="shareWhatsApp()" class="px-4 py-2.5 rounded-xl border border-green-500 text-green-700 hover:bg-green-50 font-medium text-sm flex items-center justify-center gap-2 w-full sm:w-auto transition-colors">
+                Share via WhatsApp
+            </button>
+            <a href="/products/" class="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium text-sm flex items-center justify-center gap-2 w-full sm:w-auto">
+                All Products
+            </a>
+        </div>
+    </div>
+
+    {% if out_of_stock %}
+    <!-- Out of Stock -->
+    <div class="bg-white rounded-2xl shadow-card border border-red-200 overflow-hidden">
+        <div class="px-5 py-3 bg-red-50 border-b border-red-200 flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-red-500 flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+            </div>
+            <h3 class="font-bold text-red-800">Out of Stock ({{ out_of_stock|length }})</h3>
+        </div>
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-red-50/50">
+                <tr>
+                    <th class="px-5 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
+                    <th class="px-5 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+                    <th class="px-5 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Stock</th>
+                    <th class="px-5 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Min Level</th>
+                    <th class="px-5 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for p in out_of_stock %}
+                <tr class="hover:bg-red-50/30">
+                    <td class="px-5 py-3">
+                        <div class="flex items-center gap-3">
+                            {% if p.image %}
+                            <img src="/static/uploads/products/{{ p.image }}" class="w-10 h-10 rounded-lg object-cover border border-gray-200">
+                            {% else %}
+                            <div class="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            </div>
+                            {% endif %}
+                            <div>
+                                <div class="font-semibold text-gray-900">{{ p.name }}</div>
+                                {% if p.sku %}<div class="text-xs text-gray-400">SKU: {{ p.sku }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3 text-gray-500">{{ p.category.name if p.category else '-' }}</td>
+                    <td class="px-5 py-3 text-right"><span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-100 text-red-700">{{ p.current_stock }} {{ p.unit_type }}</span></td>
+                    <td class="px-5 py-3 text-right text-gray-500">{{ p.min_stock_level }} {{ p.unit_type }}</td>
+                    <td class="px-5 py-3 text-center">
+                        <a href="/products/{{ p.id }}/edit" class="text-brand-600 hover:text-brand-700 text-sm font-medium">Restock</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if low_items %}
+    <!-- Low Stock Items -->
+    <div class="bg-white rounded-2xl shadow-card border border-orange-200 overflow-hidden">
+        <div class="px-5 py-3 bg-orange-50 border-b border-orange-200 flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-orange-500 flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01"/></svg>
+            </div>
+            <h3 class="font-bold text-orange-800">Running Low ({{ low_items|length }})</h3>
+        </div>
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-orange-50/50">
+                <tr>
+                    <th class="px-5 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
+                    <th class="px-5 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+                    <th class="px-5 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Current Stock</th>
+                    <th class="px-5 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Min Level</th>
+                    <th class="px-5 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Need to Order</th>
+                    <th class="px-5 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for p in low_items %}
+                {% set needed = (p.min_stock_level * 2 - p.current_stock)|round(0)|int %}
+                <tr class="hover:bg-orange-50/30">
+                    <td class="px-5 py-3">
+                        <div class="flex items-center gap-3">
+                            {% if p.image %}
+                            <img src="/static/uploads/products/{{ p.image }}" class="w-10 h-10 rounded-lg object-cover border border-gray-200">
+                            {% else %}
+                            <div class="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-orange-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            </div>
+                            {% endif %}
+                            <div>
+                                <div class="font-semibold text-gray-900">{{ p.name }}</div>
+                                {% if p.sku %}<div class="text-xs text-gray-400">SKU: {{ p.sku }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3 text-gray-500">{{ p.category.name if p.category else '-' }}</td>
+                    <td class="px-5 py-3 text-right"><span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-100 text-orange-700">{{ p.current_stock }} {{ p.unit_type }}</span></td>
+                    <td class="px-5 py-3 text-right text-gray-500">{{ p.min_stock_level }} {{ p.unit_type }}</td>
+                    <td class="px-5 py-3 text-right"><span class="font-semibold text-orange-600">{{ needed if needed > 0 else 0 }} {{ p.unit_type }}</span></td>
+                    <td class="px-5 py-3 text-center">
+                        <a href="/products/{{ p.id }}/edit" class="text-brand-600 hover:text-brand-700 text-sm font-medium">Restock</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if low_rolls %}
+    <!-- Low Rolls -->
+    <div class="bg-white rounded-2xl shadow-card border border-amber-200 overflow-hidden">
+        <div class="px-5 py-3 bg-amber-50 border-b border-amber-200 flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </div>
+            <h3 class="font-bold text-amber-800">Rolls Running Low ({{ low_rolls|length }})</h3>
+        </div>
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-amber-50/50">
+                <tr>
+                    <th class="px-5 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
+                    <th class="px-5 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Roll</th>
+                    <th class="px-5 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Length</th>
+                    <th class="px-5 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Remaining</th>
+                    <th class="px-5 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for r in low_rolls %}
+                <tr class="hover:bg-amber-50/30">
+                    <td class="px-5 py-3 font-semibold text-gray-900">{{ r.product.name }}</td>
+                    <td class="px-5 py-3 text-gray-500">Roll #{{ r.id }} ({{ r.label or 'Unlabeled' }})</td>
+                    <td class="px-5 py-3 text-right text-gray-500">{{ r.total_length }}m</td>
+                    <td class="px-5 py-3 text-right"><span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-700">{{ r.remaining_length }}m</span></td>
+                    <td class="px-5 py-3 text-center">
+                        <a href="/products/{{ r.product.id }}/edit" class="text-brand-600 hover:text-brand-700 text-sm font-medium">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not out_of_stock and not low_items and not low_rolls %}
+    <div class="bg-white rounded-2xl shadow-card border border-gray-100 p-12 text-center">
+        <div class="w-20 h-20 rounded-3xl bg-emerald-50 flex items-center justify-center mx-auto mb-5">
+            <svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">All Stock Levels Good!</h3>
+        <p class="text-gray-500">No items are running low or out of stock. Everything is well stocked.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function shareWhatsApp() {
+    let msg = '*LOW STOCK ALERT*\n';
+    msg += '---\n\n';
+
+    {% if out_of_stock %}
+    msg += '*OUT OF STOCK ({{ out_of_stock|length }}):*\n';
+    {% for p in out_of_stock %}
+    msg += '❌ {{ p.name }} — 0 {{ p.unit_type }}\n';
+    {% endfor %}
+    msg += '\n';
+    {% endif %}
+
+    {% if low_items %}
+    msg += '*RUNNING LOW ({{ low_items|length }}):*\n';
+    {% for p in low_items %}
+    msg += '⚠️ {{ p.name }} — {{ p.current_stock }} {{ p.unit_type }} left (min: {{ p.min_stock_level }})\n';
+    {% endfor %}
+    msg += '\n';
+    {% endif %}
+
+    {% if low_rolls %}
+    msg += '*ROLLS LOW ({{ low_rolls|length }}):*\n';
+    {% for r in low_rolls %}
+    msg += '🔄 {{ r.product.name }} Roll #{{ r.id }} — {{ r.remaining_length }}m left\n';
+    {% endfor %}
+    {% endif %}
+
+    {% if not out_of_stock and not low_items and not low_rolls %}
+    msg += '✅ All stock levels are good!';
+    {% endif %}
+
+    const encoded = encodeURIComponent(msg);
+    window.open('https://wa.me/?text=' + encoded, '_blank');
+}
+</script>
+{% endblock %}

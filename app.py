@@ -2,6 +2,7 @@ import os
 from flask import Flask
 from models import db, ShopSettings, Category
 from backup_manager import BackupManager
+from whatsapp_notifier import start_whatsapp_scheduler
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, 'data')
@@ -41,6 +42,20 @@ app.register_blueprint(search.bp)
 def init_db():
     with app.app_context():
         db.create_all()
+        from sqlalchemy import text, inspect
+        inspector = inspect(db.engine)
+        if 'shop_settings' in inspector.get_table_names():
+            columns = [c['name'] for c in inspector.get_columns('shop_settings')]
+            new_cols = {
+                'whatsapp_number': "VARCHAR(50) DEFAULT ''",
+                'whatsapp_apikey': "VARCHAR(100) DEFAULT ''",
+                'whatsapp_auto_enabled': "BOOLEAN DEFAULT 0",
+                'whatsapp_auto_time': "VARCHAR(10) DEFAULT '22:00'",
+            }
+            for col, col_type in new_cols.items():
+                if col not in columns:
+                    db.session.execute(text(f'ALTER TABLE shop_settings ADD COLUMN {col} {col_type}'))
+            db.session.commit()
         if not ShopSettings.query.first():
             default_settings = ShopSettings(
                 shop_name='AC & Refrigerant Spare Parts',
@@ -72,6 +87,7 @@ def currency_filter(value):
 
 init_db()
 backup_mgr.start_auto_backup()
+start_whatsapp_scheduler(app)
 
 if __name__ == '__main__':
     print('\n  Shop Manager is running!')
