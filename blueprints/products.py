@@ -216,6 +216,7 @@ def api_search():
         item = {
             'id': p.id, 'name': p.name, 'sku': p.sku,
             'unit_type': p.unit_type, 'selling_price': p.selling_price,
+            'purchase_price': p.purchase_price,
             'is_bulk': p.is_bulk, 'stock': p.current_stock,
             'image': f'/static/uploads/products/{p.image}' if p.image else '',
         }
