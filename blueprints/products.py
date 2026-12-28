@@ -25,17 +25,9 @@ def save_product_image(file):
 
 @bp.route('/')
 def index():
-    category_id = request.args.get('category', type=int)
-    search = request.args.get('search', '')
-    q = Product.query.filter(Product.is_active == True)
-    if category_id:
-        q = q.filter(Product.category_id == category_id)
-    if search:
-        q = q.filter(Product.name.ilike(f'%{search}%'))
-    products = q.order_by(Product.name).all()
+    products = Product.query.filter(Product.is_active == True).order_by(Product.name).all()
     categories = Category.query.order_by(Category.name).all()
-    return render_template('products/list.html', products=products, categories=categories,
-                           selected_category=category_id, search=search)
+    return render_template('products/list.html', products=products, categories=categories)
 
 
 @bp.route('/low-stock')
