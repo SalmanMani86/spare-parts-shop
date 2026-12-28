@@ -247,13 +247,17 @@
     });
 
     document.addEventListener('keydown', function(e) {
-        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+        const notTyping = document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT';
+        if (e.key === '/' && notTyping) {
             e.preventDefault();
             input.focus();
         }
         if (e.key === 'Escape') {
             results.classList.add('hidden');
             input.blur();
+        }
+        if (e.key === 'n' && notTyping && !e.ctrlKey && !e.metaKey) {
+            window.location.href = '/sales/new';
         }
     });
 })();

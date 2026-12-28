@@ -69,6 +69,7 @@
                 </div>
             </div>
             <p class="text-2xl font-bold text-gray-900">Rs. {{ today_sales|currency }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ today_sale_count }} invoice{{ 's' if today_sale_count != 1 }}</p>
         </div>
         <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 hover:shadow-soft transition-shadow">
             <div class="flex items-center justify-between mb-3">
@@ -87,6 +88,7 @@
                 </div>
             </div>
             <p class="text-2xl font-bold text-gray-900">Rs. {{ month_sales|currency }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ month_sale_count }} invoice{{ 's' if month_sale_count != 1 }}</p>
         </div>
         <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 hover:shadow-soft transition-shadow">
             <div class="flex items-center justify-between mb-3">
@@ -139,7 +141,7 @@
                 {% for p in low_stock_products %}
                 <div class="flex justify-between items-center p-3 bg-red-50 rounded-xl text-sm border border-red-100">
                     <span class="text-gray-800 font-medium">{{ p.name }}</span>
-                    <span class="text-red-600 font-bold">{{ p.stock_quantity }} {{ p.unit_type }}</span>
+                    <span class="text-red-600 font-bold">{{ p.current_stock }} {{ p.unit_type }}</span>
                 </div>
                 {% endfor %}
                 {% for r in low_stock_rolls %}

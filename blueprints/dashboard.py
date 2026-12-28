@@ -16,6 +16,11 @@ def index():
     month_sales = db.session.query(func.coalesce(func.sum(Sale.total_amount), 0)).filter(Sale.date >= month_start).scalar()
     month_purchases = db.session.query(func.coalesce(func.sum(Purchase.total_amount), 0)).filter(Purchase.date >= month_start).scalar()
 
+    today_sale_count = Sale.query.filter(Sale.date == today).count()
+    month_sale_count = Sale.query.filter(Sale.date >= month_start).count()
+    total_products = Product.query.filter_by(is_active=True).count()
+    total_customers = Customer.query.count()
+
     total_receivable = db.session.query(func.coalesce(func.sum(Customer.balance), 0)).filter(Customer.balance > 0).scalar()
     total_payable = db.session.query(func.coalesce(func.sum(Supplier.balance), 0)).filter(Supplier.balance > 0).scalar()
 
@@ -38,6 +43,10 @@ def index():
                            today_purchases=today_purchases,
                            month_sales=month_sales,
                            month_purchases=month_purchases,
+                           today_sale_count=today_sale_count,
+                           month_sale_count=month_sale_count,
+                           total_products=total_products,
+                           total_customers=total_customers,
                            total_receivable=total_receivable,
                            total_payable=total_payable,
                            low_stock_products=low_stock_products,

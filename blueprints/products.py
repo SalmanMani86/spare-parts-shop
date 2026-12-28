@@ -86,6 +86,21 @@ def delete(id):
     return redirect(url_for('products.index'))
 
 
+@bp.route('/<int:id>/adjust-stock', methods=['POST'])
+def adjust_stock(id):
+    product = Product.query.get_or_404(id)
+    if product.is_bulk:
+        flash('Use roll management for bulk items.', 'warning')
+        return redirect(url_for('products.edit', id=id))
+    new_qty = float(request.form.get('new_quantity', product.stock_quantity))
+    reason = request.form.get('reason', '')
+    old_qty = product.stock_quantity
+    product.stock_quantity = new_qty
+    db.session.commit()
+    flash(f'Stock adjusted: {old_qty} → {new_qty} {product.unit_type}. {reason}', 'success')
+    return redirect(url_for('products.edit', id=id))
+
+
 @bp.route('/<int:id>/add-roll', methods=['POST'])
 def add_roll(id):
     product = Product.query.get_or_404(id)
@@ -127,6 +142,22 @@ def categories():
         return redirect(url_for('products.categories'))
     cats = Category.query.order_by(Category.name).all()
     return render_template('products/categories.html', categories=cats)
+
+
+@bp.route('/categories/<int:id>/edit', methods=['POST'])
+def edit_category(id):
+    cat = Category.query.get_or_404(id)
+    new_name = request.form.get('name', '').strip()
+    if new_name and new_name != cat.name:
+        existing = Category.query.filter(Category.name == new_name, Category.id != id).first()
+        if existing:
+            flash(f'Category "{new_name}" already exists.', 'warning')
+        else:
+            cat.name = new_name
+            cat.description = request.form.get('description', cat.description)
+            db.session.commit()
+            flash(f'Category updated to "{new_name}".', 'success')
+    return redirect(url_for('products.categories'))
 
 
 @bp.route('/categories/<int:id>/delete', methods=['POST'])

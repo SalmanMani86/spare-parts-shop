@@ -2,13 +2,19 @@
 {% block title %}Sales Report - Shop Manager{% endblock %}
 {% block content %}
 <div class="p-4 lg:p-6">
-    <h2 class="text-2xl font-bold text-gray-800 mb-6">Sales Report</h2>
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Sales Report</h2>
+        <button onclick="window.print()" class="no-print flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 border">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Print Report
+        </button>
+    </div>
 
     <div class="bg-white rounded-xl p-4 shadow-sm border mb-4">
         <form method="GET" class="flex flex-wrap gap-3 items-end">
             <div class="flex gap-2">
                 {% for p, label in [('today','Today'),('week','This Week'),('month','This Month'),('year','This Year')] %}
-                <a href="?period={{ p }}" class="px-3 py-2 rounded-lg border text-sm {% if period == p %}bg-primary-600 text-white{% else %}hover:bg-gray-50{% endif %}">{{ label }}</a>
+                <a href="?period={{ p }}" class="px-3 py-2 rounded-lg border text-sm {% if period == p %}bg-brand-600 text-white{% else %}hover:bg-gray-50{% endif %}">{{ label }}</a>
                 {% endfor %}
             </div>
             <div>

@@ -53,15 +53,17 @@ def view(id):
 
     ledger = []
     for p in purchases:
-        ledger.append({
-            'date': p.date, 'type': 'purchase',
-            'description': f'Purchase {p.reference_number or f"#{p.id}"}',
-            'debit': 0, 'credit': p.total_amount - p.paid_amount, 'ref_id': p.id,
-        })
+        due_at_purchase = p.total_amount - p.paid_amount
+        if due_at_purchase > 0:
+            ledger.append({
+                'date': p.date, 'type': 'purchase',
+                'description': f'Purchase {p.reference_number or f"#{p.id}"}',
+                'debit': 0, 'credit': due_at_purchase, 'ref_id': p.id,
+            })
         if p.paid_amount > 0:
             ledger.append({
                 'date': p.date, 'type': 'payment_at_purchase',
-                'description': f'Paid at purchase',
+                'description': f'Paid at purchase {p.reference_number or f"#{p.id}"}',
                 'debit': p.paid_amount, 'credit': 0, 'ref_id': p.id,
             })
     for p in payments:

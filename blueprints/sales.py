@@ -165,6 +165,62 @@ def invoice(id):
     return render_template('sales/invoice.html', sale=sale, settings=settings)
 
 
+@bp.route('/<int:id>/return', methods=['POST'])
+def return_item(id):
+    sale = Sale.query.get_or_404(id)
+    item_id = request.form.get('item_id', type=int)
+    return_qty = float(request.form.get('return_qty', 0))
+
+    if not item_id or return_qty <= 0:
+        flash('Invalid return details.', 'error')
+        return redirect(url_for('sales.view', id=id))
+
+    sale_item = SaleItem.query.get(item_id)
+    if not sale_item or sale_item.sale_id != sale.id:
+        flash('Item not found in this sale.', 'error')
+        return redirect(url_for('sales.view', id=id))
+
+    if return_qty > sale_item.quantity:
+        flash(f'Cannot return more than sold ({sale_item.quantity}).', 'error')
+        return redirect(url_for('sales.view', id=id))
+
+    product = Product.query.get(sale_item.product_id)
+    refund_amount = return_qty * sale_item.unit_price
+
+    if product.is_bulk and sale_item.roll_id:
+        roll = Roll.query.get(sale_item.roll_id)
+        if roll:
+            roll.remaining_length += return_qty
+            if roll.status == 'finished':
+                roll.status = 'active'
+    elif not product.is_bulk:
+        product.stock_quantity += return_qty
+
+    sale_item.quantity -= return_qty
+    sale_item.total_price = sale_item.quantity * sale_item.unit_price
+
+    sale.subtotal -= refund_amount
+    sale.total_amount = sale.subtotal - sale.discount
+    if sale.total_amount < 0:
+        sale.total_amount = 0
+
+    if sale.customer_id and sale.payment_type in ('credit', 'partial'):
+        customer = Customer.query.get(sale.customer_id)
+        refund_from_due = min(refund_amount, sale.due_amount + refund_amount)
+        old_due = sale.total_amount + refund_amount - sale.paid_amount
+        new_due = sale.total_amount - sale.paid_amount
+        if old_due > 0:
+            balance_reduction = min(refund_amount, old_due)
+            customer.balance -= balance_reduction
+
+    if sale_item.quantity <= 0:
+        db.session.delete(sale_item)
+
+    db.session.commit()
+    flash(f'Return processed: {return_qty} x {product.name}. Rs. {refund_amount:,.0f} adjusted.', 'success')
+    return redirect(url_for('sales.view', id=id))
+
+
 @bp.route('/<int:id>/delete', methods=['POST'])
 def delete(id):
     sale = Sale.query.get_or_404(id)

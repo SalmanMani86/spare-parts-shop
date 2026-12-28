@@ -8,7 +8,7 @@
             <p class="text-gray-500">{{ sale.date.strftime('%d %B %Y') }}</p>
         </div>
         <div class="flex gap-2">
-            <a href="/sales/{{ sale.id }}/invoice" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700">Print Invoice</a>
+            <a href="/sales/{{ sale.id }}/invoice" class="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-brand-700">Print Invoice</a>
             <a href="/sales" class="px-4 py-2 rounded-lg border hover:bg-gray-50">Back</a>
         </div>
     </div>
@@ -35,6 +35,7 @@
                     <th class="px-3 py-2 text-center text-gray-600">Qty</th>
                     <th class="px-3 py-2 text-right text-gray-600">Price</th>
                     <th class="px-3 py-2 text-right text-gray-600">Total</th>
+                    <th class="px-3 py-2 text-center text-gray-600">Return</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -45,6 +46,15 @@
                     <td class="px-3 py-2 text-center">{{ item.quantity }} {{ item.product.unit_type }}</td>
                     <td class="px-3 py-2 text-right">Rs. {{ item.unit_price|currency }}</td>
                     <td class="px-3 py-2 text-right font-medium">Rs. {{ item.total_price|currency }}</td>
+                    <td class="px-3 py-2 text-center">
+                        {% if item.quantity > 0 %}
+                        <form method="POST" action="/sales/{{ sale.id }}/return" class="flex items-center justify-center gap-1" onsubmit="return confirm('Return item?')">
+                            <input type="hidden" name="item_id" value="{{ item.id }}">
+                            <input type="number" name="return_qty" step="any" min="0.1" max="{{ item.quantity }}" value="{{ item.quantity }}" class="w-16 px-1 py-1 border rounded text-center text-xs">
+                            <button type="submit" class="text-xs text-orange-600 hover:text-orange-800 font-medium">Return</button>
+                        </form>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

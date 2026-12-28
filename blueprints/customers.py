@@ -55,10 +55,12 @@ def view(id):
 
     ledger = []
     for s in sales:
-        ledger.append({
-            'date': s.date, 'type': 'sale', 'description': f'Invoice {s.invoice_number}',
-            'debit': s.total_amount - s.paid_amount, 'credit': 0, 'ref_id': s.id,
-        })
+        due_at_sale = s.total_amount - s.paid_amount
+        if due_at_sale > 0:
+            ledger.append({
+                'date': s.date, 'type': 'sale', 'description': f'Invoice {s.invoice_number}',
+                'debit': due_at_sale, 'credit': 0, 'ref_id': s.id,
+            })
         if s.paid_amount > 0 and s.payment_type != 'cash':
             ledger.append({
                 'date': s.date, 'type': 'payment_at_sale', 'description': f'Paid at sale {s.invoice_number}',
