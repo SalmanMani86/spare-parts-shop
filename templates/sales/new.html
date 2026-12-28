@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+{% block title %}New Sale - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6">
+    <h2 class="text-2xl font-bold text-gray-800 mb-6">New Sale</h2>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Left: Items -->
+        <div class="lg:col-span-2 space-y-4">
+            <!-- Product Search -->
+            <div class="bg-white rounded-xl p-4 shadow-sm border">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Search Product</label>
+                <input type="text" id="productSearch" placeholder="Type product name..." class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" autocomplete="off">
+                <div id="searchResults" class="hidden mt-2 bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-2 text-left text-gray-600">#</th>
+                            <th class="px-3 py-2 text-left text-gray-600">Product</th>
+                            <th class="px-3 py-2 text-center text-gray-600">Qty</th>
+                            <th class="px-3 py-2 text-right text-gray-600">Price</th>
+                            <th class="px-3 py-2 text-right text-gray-600">Total</th>
+                            <th class="px-3 py-2 text-center text-gray-600"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        <tr id="emptyRow"><td colspan="6" class="px-3 py-8 text-center text-gray-400">Search and add products above</td></tr>
+                    </tbody>
+                    <tfoot class="bg-gray-50 font-medium">
+                        <tr>
+                            <td colspan="4" class="px-3 py-2 text-right">Subtotal:</td>
+                            <td class="px-3 py-2 text-right" id="subtotalDisplay">Rs. 0</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right: Sale Details -->
+        <div class="space-y-4">
+            <div class="bg-white rounded-xl p-4 shadow-sm border space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Customer</label>
+                    <select id="customerId" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+                        <option value="">Walk-in Customer</option>
+                        {% for c in customers %}
+                        <option value="{{ c.id }}">{{ c.name }} {% if c.balance > 0 %}(Owes Rs. {{ c.balance|currency }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <button onclick="showAddCustomer()" class="text-sm text-blue-600 hover:underline mt-1">+ Add new customer</button>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Payment Type</label>
+                    <div class="flex gap-2">
+                        <label class="flex-1 text-center cursor-pointer">
+                            <input type="radio" name="payment_type" value="cash" checked class="sr-only peer" onchange="updatePayment()">
+                            <div class="px-3 py-2 rounded-lg border peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:text-green-700">Cash</div>
+                        </label>
+                        <label class="flex-1 text-center cursor-pointer">
+                            <input type="radio" name="payment_type" value="credit" class="sr-only peer" onchange="updatePayment()">
+                            <div class="px-3 py-2 rounded-lg border peer-checked:bg-orange-50 peer-checked:border-orange-500 peer-checked:text-orange-700">Credit</div>
+                        </label>
+                        <label class="flex-1 text-center cursor-pointer">
+                            <input type="radio" name="payment_type" value="partial" class="sr-only peer" onchange="updatePayment()">
+                            <div class="px-3 py-2 rounded-lg border peer-checked:bg-blue-50 peer-checked:border-blue-500 peer-checked:text-blue-700">Partial</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Discount (Rs.)</label>
+                    <input type="number" id="discount" value="0" step="any" min="0" class="w-full px-3 py-2 border rounded-lg" oninput="updateTotals()">
+                </div>
+
+                <div id="paidAmountSection">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Amount Received (Rs.)</label>
+                    <input type="number" id="paidAmount" value="0" step="any" min="0" class="w-full px-3 py-2 border rounded-lg" oninput="updateTotals()">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                    <textarea id="notes" rows="2" class="w-full px-3 py-2 border rounded-lg" placeholder="Optional notes"></textarea>
+                </div>
+            </div>
+
+            <!-- Total Box -->
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 space-y-2">
+                <div class="flex justify-between text-sm text-gray-500">
+                    <span>Subtotal</span><span id="summarySubtotal">Rs. 0</span>
+                </div>
+                <div class="flex justify-between text-sm text-gray-500">
+                    <span>Discount</span><span id="summaryDiscount">Rs. 0</span>
+                </div>
+                <div class="border-t border-gray-100 pt-3 flex justify-between text-xl font-bold text-gray-900">
+                    <span>Total</span><span id="summaryTotal">Rs. 0</span>
+                </div>
+                <div class="flex justify-between text-sm" id="summaryDueRow" style="display:none">
+                    <span class="text-orange-600 font-medium">Due Amount</span><span class="text-orange-600 font-semibold" id="summaryDue">Rs. 0</span>
+                </div>
+                <div class="flex justify-between text-sm" id="summaryChangeRow" style="display:none">
+                    <span class="text-emerald-600 font-medium">Change</span><span class="text-emerald-600 font-semibold" id="summaryChange">Rs. 0</span>
+                </div>
+            </div>
+
+            <button onclick="submitSale()" id="submitBtn" class="w-full accent-gradient-green text-white py-3 rounded-xl hover:shadow-lg transition-shadow font-semibold text-lg">Complete Sale</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div id="addCustomerModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+        <h3 class="text-lg font-bold mb-4">Add Customer</h3>
+        <div class="space-y-3">
+            <input type="text" id="newCustName" placeholder="Customer Name *" class="w-full px-3 py-2 border rounded-lg" required>
+            <input type="text" id="newCustPhone" placeholder="Phone Number" class="w-full px-3 py-2 border rounded-lg">
+            <input type="text" id="newCustAddress" placeholder="Address" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="flex gap-3 mt-4">
+            <button onclick="saveNewCustomer()" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700">Save</button>
+            <button onclick="document.getElementById('addCustomerModal').classList.add('hidden')" class="px-4 py-2 rounded-lg border">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Roll Select Modal -->
+<div id="rollModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+        <h3 class="text-lg font-bold mb-4">Select Roll</h3>
+        <div id="rollOptions" class="space-y-2"></div>
+        <div class="mt-3">
+            <label class="block text-sm text-gray-600 mb-1">Quantity (<span id="rollUnit">m</span>)</label>
+            <input type="number" id="rollQty" step="any" min="0.1" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="flex gap-3 mt-4">
+            <button onclick="confirmRollItem()" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700">Add</button>
+            <button onclick="document.getElementById('rollModal').classList.add('hidden')" class="px-4 py-2 rounded-lg border">Cancel</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let items = [];
+let pendingBulkProduct = null;
+
+const searchInput = document.getElementById('productSearch');
+const searchResults = document.getElementById('searchResults');
+let searchTimeout;
+
+searchInput.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const q = this.value.trim();
+    if (q.length < 1) { searchResults.classList.add('hidden'); return; }
+    searchTimeout = setTimeout(() => {
+        fetch('/products/api/search?q=' + encodeURIComponent(q))
+            .then(r => r.json())
+            .then(data => {
+                if (data.length === 0) {
+                    searchResults.innerHTML = '<div class="p-3 text-gray-400 text-sm">No products found</div>';
+                } else {
+                    searchResults.innerHTML = data.map(p => `
+                        <div class="p-3 hover:bg-gray-50 cursor-pointer border-b last:border-0" onclick='selectProduct(${JSON.stringify(p)})'>
+                            <div class="flex justify-between">
+                                <span class="font-medium">${p.name}</span>
+                                <span class="text-green-600 font-medium">Rs. ${p.selling_price.toLocaleString()}</span>
+                            </div>
+                            <div class="text-xs text-gray-500">Stock: ${p.stock} ${p.unit_type}${p.is_bulk ? ' (bulk)' : ''}</div>
+                        </div>
+                    `).join('');
+                }
+                searchResults.classList.remove('hidden');
+            });
+    }, 300);
+});
+
+document.addEventListener('click', function(e) {
+    if (!searchResults.contains(e.target) && e.target !== searchInput) {
+        searchResults.classList.add('hidden');
+    }
+});
+
+function selectProduct(product) {
+    searchResults.classList.add('hidden');
+    searchInput.value = '';
+
+    if (product.is_bulk) {
+        pendingBulkProduct = product;
+        const rollOptions = document.getElementById('rollOptions');
+        rollOptions.innerHTML = product.rolls.map(r => `
+            <label class="flex items-center p-2 rounded border hover:bg-gray-50 cursor-pointer">
+                <input type="radio" name="selectedRoll" value="${r.id}" data-remaining="${r.remaining}" class="mr-3">
+                <span>${r.label} - <strong>${r.remaining}${product.unit_type[0]}</strong> remaining</span>
+            </label>
+        `).join('');
+        if (product.rolls.length === 0) {
+            rollOptions.innerHTML = '<p class="text-red-500 text-sm">No active rolls. Add a roll in product settings first.</p>';
+        }
+        document.getElementById('rollUnit').textContent = product.unit_type;
+        document.getElementById('rollQty').value = '';
+        document.getElementById('rollModal').classList.remove('hidden');
+    } else {
+        addItem(product, 1, product.selling_price, null);
+    }
+}
+
+function confirmRollItem() {
+    const p = pendingBulkProduct;
+    const qty = parseFloat(document.getElementById('rollQty').value);
+    const selected = document.querySelector('input[name="selectedRoll"]:checked');
+    if (!selected) { alert('Select a roll'); return; }
+    if (!qty || qty <= 0) { alert('Enter quantity'); return; }
+    if (qty > parseFloat(selected.dataset.remaining)) { alert('Not enough in this roll'); return; }
+
+    addItem(p, qty, p.selling_price, parseInt(selected.value));
+    document.getElementById('rollModal').classList.add('hidden');
+}
+
+function addItem(product, qty, price, rollId) {
+    items.push({
+        product_id: product.id, name: product.name, unit_type: product.unit_type,
+        quantity: qty, unit_price: price, roll_id: rollId, is_bulk: product.is_bulk,
+    });
+    renderItems();
+}
+
+function renderItems() {
+    const tbody = document.getElementById('itemsBody');
+    if (items.length === 0) {
+        tbody.innerHTML = '<tr id="emptyRow"><td colspan="6" class="px-3 py-8 text-center text-gray-400">Search and add products above</td></tr>';
+    } else {
+        tbody.innerHTML = items.map((item, i) => `
+            <tr class="border-b">
+                <td class="px-3 py-2 text-gray-500">${i + 1}</td>
+                <td class="px-3 py-2">
+                    <div class="font-medium">${item.name}</div>
+                    ${item.is_bulk ? '<span class="text-xs text-purple-600">cut item</span>' : ''}
+                </td>
+                <td class="px-3 py-2 text-center">
+                    <input type="number" value="${item.quantity}" min="0.1" step="any"
+                        class="w-20 px-2 py-1 border rounded text-center" onchange="updateItemQty(${i}, this.value)">
+                    <span class="text-xs text-gray-500">${item.unit_type}</span>
+                </td>
+                <td class="px-3 py-2 text-right">
+                    <input type="number" value="${item.unit_price}" min="0" step="any"
+                        class="w-24 px-2 py-1 border rounded text-right" onchange="updateItemPrice(${i}, this.value)">
+                </td>
+                <td class="px-3 py-2 text-right font-medium">Rs. ${(item.quantity * item.unit_price).toLocaleString()}</td>
+                <td class="px-3 py-2 text-center">
+                    <button onclick="removeItem(${i})" class="text-red-500 hover:text-red-700">&times;</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    updateTotals();
+}
+
+function updateItemQty(i, val) { items[i].quantity = parseFloat(val) || 0; renderItems(); }
+function updateItemPrice(i, val) { items[i].unit_price = parseFloat(val) || 0; renderItems(); }
+function removeItem(i) { items.splice(i, 1); renderItems(); }
+
+function updateTotals() {
+    const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+    const discount = parseFloat(document.getElementById('discount').value) || 0;
+    const total = subtotal - discount;
+    const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+    const paymentType = document.querySelector('input[name="payment_type"]:checked').value;
+
+    document.getElementById('subtotalDisplay').textContent = 'Rs. ' + subtotal.toLocaleString();
+    document.getElementById('summarySubtotal').textContent = 'Rs. ' + subtotal.toLocaleString();
+    document.getElementById('summaryDiscount').textContent = 'Rs. ' + discount.toLocaleString();
+    document.getElementById('summaryTotal').textContent = 'Rs. ' + total.toLocaleString();
+
+    const dueRow = document.getElementById('summaryDueRow');
+    const changeRow = document.getElementById('summaryChangeRow');
+
+    if (paymentType === 'cash') {
+        const change = paid - total;
+        dueRow.style.display = 'none';
+        changeRow.style.display = change > 0 ? 'flex' : 'none';
+        document.getElementById('summaryChange').textContent = 'Rs. ' + change.toLocaleString();
+    } else {
+        const due = total - paid;
+        changeRow.style.display = 'none';
+        dueRow.style.display = due > 0 ? 'flex' : 'none';
+        document.getElementById('summaryDue').textContent = 'Rs. ' + due.toLocaleString();
+    }
+}
+
+function updatePayment() {
+    const paymentType = document.querySelector('input[name="payment_type"]:checked').value;
+    const paidSection = document.getElementById('paidAmountSection');
+    if (paymentType === 'cash') {
+        const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+        const discount = parseFloat(document.getElementById('discount').value) || 0;
+        document.getElementById('paidAmount').value = subtotal - discount;
+    } else if (paymentType === 'credit') {
+        document.getElementById('paidAmount').value = 0;
+    }
+    updateTotals();
+}
+
+function submitSale() {
+    if (items.length === 0) { alert('Add at least one item'); return; }
+    const paymentType = document.querySelector('input[name="payment_type"]:checked').value;
+    const customerId = document.getElementById('customerId').value;
+
+    if (paymentType !== 'cash' && !customerId) {
+        alert('Select a customer for credit/partial payment');
+        return;
+    }
+
+    const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+    const discount = parseFloat(document.getElementById('discount').value) || 0;
+    const total = subtotal - discount;
+    const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+
+    if (paymentType === 'cash') {
+        document.getElementById('paidAmount').value = total;
+    }
+
+    const data = {
+        customer_id: customerId || null,
+        payment_type: paymentType,
+        discount: discount,
+        paid_amount: paymentType === 'cash' ? total : paid,
+        notes: document.getElementById('notes').value,
+        items: items.map(i => ({
+            product_id: i.product_id, quantity: i.quantity,
+            unit_price: i.unit_price, roll_id: i.roll_id,
+        })),
+    };
+
+    document.getElementById('submitBtn').disabled = true;
+    document.getElementById('submitBtn').textContent = 'Processing...';
+
+    fetch('/sales/new', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data),
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.error) {
+            alert(result.error);
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('submitBtn').textContent = 'Complete Sale';
+        } else {
+            window.location.href = '/sales/' + result.sale_id;
+        }
+    })
+    .catch(err => {
+        alert('Error: ' + err.message);
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('submitBtn').textContent = 'Complete Sale';
+    });
+}
+
+function showAddCustomer() {
+    document.getElementById('addCustomerModal').classList.remove('hidden');
+    document.getElementById('newCustName').focus();
+}
+
+function saveNewCustomer() {
+    const name = document.getElementById('newCustName').value.trim();
+    if (!name) { alert('Enter customer name'); return; }
+
+    fetch('/customers/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+        body: `name=${encodeURIComponent(name)}&phone=${encodeURIComponent(document.getElementById('newCustPhone').value)}&address=${encodeURIComponent(document.getElementById('newCustAddress').value)}`,
+    })
+    .then(r => r.json())
+    .then(data => {
+        const sel = document.getElementById('customerId');
+        const opt = new Option(data.name, data.id, true, true);
+        sel.add(opt);
+        document.getElementById('addCustomerModal').classList.add('hidden');
+        document.getElementById('newCustName').value = '';
+        document.getElementById('newCustPhone').value = '';
+        document.getElementById('newCustAddress').value = '';
+    });
+}
+
+updatePayment();
+</script>
+{% endblock %}

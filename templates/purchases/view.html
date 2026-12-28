@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Purchase #{{ purchase.id }} - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6 max-w-3xl">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-800">Purchase #{{ purchase.id }}</h2>
+            <p class="text-gray-500">{{ purchase.date.strftime('%d %B %Y') if purchase.date else '' }}</p>
+        </div>
+        <a href="/purchases" class="px-4 py-2 rounded-lg border hover:bg-gray-50">Back</a>
+    </div>
+
+    <div class="bg-white rounded-xl p-6 shadow-sm border mb-4">
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div><p class="text-sm text-gray-500">Supplier</p><p class="font-medium">{{ purchase.supplier_name }}</p></div>
+            <div><p class="text-sm text-gray-500">Reference</p><p class="font-medium">{{ purchase.reference_number or '-' }}</p></div>
+        </div>
+
+        <table class="w-full text-sm mb-4">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-3 py-2 text-left text-gray-600">#</th>
+                    <th class="px-3 py-2 text-left text-gray-600">Product</th>
+                    <th class="px-3 py-2 text-center text-gray-600">Qty</th>
+                    <th class="px-3 py-2 text-right text-gray-600">Price</th>
+                    <th class="px-3 py-2 text-right text-gray-600">Total</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for item in purchase.items %}
+                <tr>
+                    <td class="px-3 py-2 text-gray-500">{{ loop.index }}</td>
+                    <td class="px-3 py-2">{{ item.product.name }}</td>
+                    <td class="px-3 py-2 text-center">{{ item.quantity }}</td>
+                    <td class="px-3 py-2 text-right">Rs. {{ item.unit_price|currency }}</td>
+                    <td class="px-3 py-2 text-right font-medium">Rs. {{ item.total_price|currency }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="border-t pt-3 space-y-1 text-sm">
+            <div class="flex justify-between font-bold text-lg"><span>Total</span><span>Rs. {{ purchase.total_amount|currency }}</span></div>
+            <div class="flex justify-between text-green-600"><span>Paid</span><span>Rs. {{ purchase.paid_amount|currency }}</span></div>
+            {% if purchase.due_amount > 0 %}
+            <div class="flex justify-between text-red-600 font-medium"><span>Due</span><span>Rs. {{ purchase.due_amount|currency }}</span></div>
+            {% endif %}
+        </div>
+
+        {% if purchase.notes %}
+        <div class="mt-4 p-3 bg-gray-50 rounded-lg text-sm text-gray-600">{{ purchase.notes }}</div>
+        {% endif %}
+    </div>
+
+    <form method="POST" action="/purchases/{{ purchase.id }}/delete" onsubmit="return confirm('Delete this purchase? Stock will be adjusted.')">
+        <button type="submit" class="text-red-600 hover:underline text-sm">Delete this purchase</button>
+    </form>
+</div>
+{% endblock %}

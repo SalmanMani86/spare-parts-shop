@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Add Product - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6 max-w-2xl">
+    <h2 class="text-2xl font-bold text-gray-800 mb-6">Add Product</h2>
+    <form method="POST" class="bg-white rounded-xl p-6 shadow-sm border space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Product Name *</label>
+                <input type="text" name="name" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="e.g. Capacitor 25MF">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">SKU / Code</label>
+                <input type="text" name="sku" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" placeholder="Optional">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <select name="category_id" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+                    <option value="">No Category</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Unit Type *</label>
+                <select name="unit_type" id="unitType" onchange="toggleBulk()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+                    <option value="piece">Piece (pcs)</option>
+                    <option value="meter">Meter (m) - Wire/Pipe</option>
+                    <option value="feet">Feet (ft)</option>
+                    <option value="kg">Kilogram (kg)</option>
+                    <option value="liter">Liter (L)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Min Stock Level</label>
+                <input type="number" name="min_stock_level" value="5" step="any" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Purchase Price (Rs.)</label>
+                <input type="number" name="purchase_price" step="any" value="0" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Selling Price (Rs.)</label>
+                <input type="number" name="selling_price" step="any" value="0" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+            </div>
+        </div>
+
+        <!-- Non-bulk: stock quantity -->
+        <div id="stockQtySection">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Initial Stock Quantity</label>
+            <input type="number" name="stock_quantity" step="any" value="0" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+        </div>
+
+        <!-- Bulk: initial roll -->
+        <div id="rollSection" class="hidden bg-purple-50 p-4 rounded-lg border border-purple-200">
+            <h4 class="font-medium text-purple-800 mb-3">Roll / Bulk Item Setup</h4>
+            <p class="text-sm text-purple-600 mb-3">This item will be tracked by length. Each roll is tracked individually.</p>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Roll Label</label>
+                    <input type="text" name="roll_label" value="Roll 1" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Total Length</label>
+                    <input type="number" name="initial_roll_length" step="any" value="0" class="w-full px-3 py-2 border rounded-lg" placeholder="e.g. 90">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex gap-3 pt-4">
+            <button type="submit" class="bg-primary-600 text-white px-6 py-2 rounded-lg hover:bg-primary-700 font-medium">Add Product</button>
+            <a href="/products" class="px-6 py-2 rounded-lg border hover:bg-gray-50 text-gray-600">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleBulk() {
+    const unit = document.getElementById('unitType').value;
+    const isBulk = unit === 'meter' || unit === 'feet';
+    document.getElementById('rollSection').classList.toggle('hidden', !isBulk);
+    document.getElementById('stockQtySection').classList.toggle('hidden', isBulk);
+}
+</script>
+{% endblock %}

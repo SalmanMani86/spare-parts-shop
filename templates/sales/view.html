@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ sale.invoice_number }} - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6 max-w-3xl">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-800">{{ sale.invoice_number }}</h2>
+            <p class="text-gray-500">{{ sale.date.strftime('%d %B %Y') }}</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/sales/{{ sale.id }}/invoice" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700">Print Invoice</a>
+            <a href="/sales" class="px-4 py-2 rounded-lg border hover:bg-gray-50">Back</a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl p-6 shadow-sm border mb-4">
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div>
+                <p class="text-sm text-gray-500">Customer</p>
+                <p class="font-medium">{{ sale.customer_name }}</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Payment Type</p>
+                <span class="px-2 py-0.5 rounded-full text-xs {% if sale.payment_type == 'cash' %}bg-green-100 text-green-700{% else %}bg-orange-100 text-orange-700{% endif %}">
+                    {{ sale.payment_type }}
+                </span>
+            </div>
+        </div>
+
+        <table class="w-full text-sm mb-4">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-3 py-2 text-left text-gray-600">#</th>
+                    <th class="px-3 py-2 text-left text-gray-600">Product</th>
+                    <th class="px-3 py-2 text-center text-gray-600">Qty</th>
+                    <th class="px-3 py-2 text-right text-gray-600">Price</th>
+                    <th class="px-3 py-2 text-right text-gray-600">Total</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for item in sale.items %}
+                <tr>
+                    <td class="px-3 py-2 text-gray-500">{{ loop.index }}</td>
+                    <td class="px-3 py-2">{{ item.product.name }}</td>
+                    <td class="px-3 py-2 text-center">{{ item.quantity }} {{ item.product.unit_type }}</td>
+                    <td class="px-3 py-2 text-right">Rs. {{ item.unit_price|currency }}</td>
+                    <td class="px-3 py-2 text-right font-medium">Rs. {{ item.total_price|currency }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="border-t pt-3 space-y-1 text-sm">
+            <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span>Rs. {{ sale.subtotal|currency }}</span></div>
+            {% if sale.discount > 0 %}
+            <div class="flex justify-between"><span class="text-gray-500">Discount</span><span>- Rs. {{ sale.discount|currency }}</span></div>
+            {% endif %}
+            <div class="flex justify-between font-bold text-lg border-t pt-2"><span>Total</span><span>Rs. {{ sale.total_amount|currency }}</span></div>
+            <div class="flex justify-between text-green-600"><span>Paid</span><span>Rs. {{ sale.paid_amount|currency }}</span></div>
+            {% if sale.due_amount > 0 %}
+            <div class="flex justify-between text-red-600 font-medium"><span>Due</span><span>Rs. {{ sale.due_amount|currency }}</span></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="POST" action="/sales/{{ sale.id }}/delete" onsubmit="return confirm('Delete this sale? Stock will be restored.')">
+        <button type="submit" class="text-red-600 hover:underline text-sm">Delete this sale</button>
+    </form>
+</div>
+{% endblock %}

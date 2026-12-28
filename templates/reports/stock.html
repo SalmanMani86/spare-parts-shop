@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Stock Valuation - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6">
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Stock Valuation</h2>
+        <div class="bg-white rounded-xl px-4 py-2 shadow-sm border">
+            Total Value: <span class="font-bold text-primary-600">Rs. {{ total_value|currency }}</span>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3 text-left text-gray-600">Product</th>
+                    <th class="px-4 py-3 text-center text-gray-600">Unit</th>
+                    <th class="px-4 py-3 text-right text-gray-600">Stock</th>
+                    <th class="px-4 py-3 text-right text-gray-600">Cost Price</th>
+                    <th class="px-4 py-3 text-right text-gray-600">Cost Value</th>
+                    <th class="px-4 py-3 text-right text-gray-600">Sell Value</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for d in stock_data %}
+                <tr class="hover:bg-gray-50 {% if d.product.is_low_stock %}bg-red-50{% endif %}">
+                    <td class="px-4 py-2 font-medium">
+                        {{ d.product.name }}
+                        {% if d.product.is_low_stock %}<span class="text-xs text-red-600 ml-1">LOW</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-2 text-center text-gray-500">{{ d.product.unit_type }}</td>
+                    <td class="px-4 py-2 text-right">{{ d.stock }}</td>
+                    <td class="px-4 py-2 text-right text-gray-500">Rs. {{ d.product.purchase_price|currency }}</td>
+                    <td class="px-4 py-2 text-right">Rs. {{ d.value|currency }}</td>
+                    <td class="px-4 py-2 text-right font-medium text-green-600">Rs. {{ d.selling_value|currency }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

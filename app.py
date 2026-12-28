@@ -1,0 +1,73 @@
+import os
+from flask import Flask
+from models import db, ShopSettings, Category
+from backup_manager import BackupManager
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, 'data')
+BACKUP_DIR = os.path.join(BASE_DIR, 'backups')
+DB_PATH = os.path.join(DATA_DIR, 'shop.db')
+
+os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(BACKUP_DIR, exist_ok=True)
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'shop-manager-secret-key-change-in-production'
+app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db.init_app(app)
+
+backup_mgr = BackupManager(DB_PATH, BACKUP_DIR, interval_hours=4)
+app.config['BACKUP_MANAGER'] = backup_mgr
+
+from blueprints import dashboard, products, sales, purchases, customers, suppliers, reports, settings
+app.register_blueprint(dashboard.bp)
+app.register_blueprint(products.bp)
+app.register_blueprint(sales.bp)
+app.register_blueprint(purchases.bp)
+app.register_blueprint(customers.bp)
+app.register_blueprint(suppliers.bp)
+app.register_blueprint(reports.bp)
+app.register_blueprint(settings.bp)
+
+
+def init_db():
+    with app.app_context():
+        db.create_all()
+        if not ShopSettings.query.first():
+            default_settings = ShopSettings(
+                shop_name='AC & Refrigerant Spare Parts',
+                currency_symbol='Rs.',
+                invoice_prefix='INV',
+                next_invoice_number=1,
+                backup_interval_hours=4,
+            )
+            db.session.add(default_settings)
+
+            default_categories = [
+                'Compressors', 'Capacitors', 'Gas / Refrigerant', 'Copper Pipes',
+                'Wire & Cables', 'Filters', 'Thermostats', 'Valves',
+                'Motors & Fans', 'Tools & Accessories', 'Other',
+            ]
+            for name in default_categories:
+                if not Category.query.filter_by(name=name).first():
+                    db.session.add(Category(name=name))
+            db.session.commit()
+
+
+@app.template_filter('currency')
+def currency_filter(value):
+    try:
+        return f'{float(value):,.0f}'
+    except (ValueError, TypeError):
+        return '0'
+
+
+init_db()
+backup_mgr.start_auto_backup()
+
+if __name__ == '__main__':
+    print('\n  Shop Manager is running!')
+    print('  Open http://localhost:5000 in your browser\n')
+    app.run(debug=True, host='0.0.0.0', port=5000)

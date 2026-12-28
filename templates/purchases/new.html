@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}New Purchase - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6 max-w-3xl">
+    <h2 class="text-2xl font-bold text-gray-800 mb-6">New Purchase</h2>
+
+    <form method="POST" id="purchaseForm" class="space-y-4">
+        <div class="bg-white rounded-xl p-6 shadow-sm border">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Supplier</label>
+                    <select name="supplier_id" class="w-full px-3 py-2 border rounded-lg">
+                        <option value="">Select Supplier</option>
+                        {% for s in suppliers %}
+                        <option value="{{ s.id }}">{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Reference / Bill #</label>
+                    <input type="text" name="reference_number" class="w-full px-3 py-2 border rounded-lg" placeholder="Supplier invoice number">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input type="date" name="date" value="{{ today }}" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Amount Paid (Rs.)</label>
+                    <input type="number" name="paid_amount" value="0" step="any" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                <textarea name="notes" rows="2" class="w-full px-3 py-2 border rounded-lg" placeholder="Optional"></textarea>
+            </div>
+        </div>
+
+        <!-- Items -->
+        <div class="bg-white rounded-xl p-6 shadow-sm border">
+            <h3 class="font-semibold text-gray-700 mb-4">Items</h3>
+            <div id="purchaseItems" class="space-y-3">
+                <div class="item-row grid grid-cols-12 gap-2 items-end" data-index="0">
+                    <div class="col-span-4">
+                        <label class="block text-xs text-gray-500 mb-1">Product</label>
+                        <select name="items[0][product_id]" required class="w-full px-2 py-2 border rounded-lg text-sm" onchange="checkBulk(this, 0)">
+                            <option value="">Select</option>
+                            {% for p in products %}
+                            <option value="{{ p.id }}" data-bulk="{{ p.is_bulk|int }}" data-unit="{{ p.unit_type }}">{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs text-gray-500 mb-1">Qty</label>
+                        <input type="number" name="items[0][quantity]" step="any" required class="w-full px-2 py-2 border rounded-lg text-sm" oninput="calcRow(0)">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs text-gray-500 mb-1">Unit Price</label>
+                        <input type="number" name="items[0][unit_price]" step="any" required class="w-full px-2 py-2 border rounded-lg text-sm" oninput="calcRow(0)">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs text-gray-500 mb-1 roll-label hidden">Roll Label</label>
+                        <input type="text" name="items[0][roll_label]" class="w-full px-2 py-2 border rounded-lg text-sm roll-input hidden" placeholder="Roll label">
+                    </div>
+                    <div class="col-span-1">
+                        <span class="text-sm font-medium row-total">0</span>
+                    </div>
+                    <div class="col-span-1">
+                        <button type="button" onclick="removeRow(this)" class="text-red-500 hover:text-red-700">&times;</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="addRow()" class="mt-3 text-primary-600 hover:underline text-sm">+ Add Item</button>
+            <div class="mt-4 pt-4 border-t flex justify-between items-center">
+                <span class="font-semibold text-gray-700">Total:</span>
+                <span class="text-xl font-bold" id="purchaseTotal">Rs. 0</span>
+            </div>
+        </div>
+
+        <button type="submit" class="bg-primary-600 text-white px-6 py-3 rounded-xl hover:bg-primary-700 font-semibold">Record Purchase</button>
+    </form>
+</div>
+
+<script>
+let rowCount = 1;
+
+function addRow() {
+    const idx = rowCount++;
+    const container = document.getElementById('purchaseItems');
+    const products = document.querySelector('.item-row select').innerHTML;
+    const html = `
+    <div class="item-row grid grid-cols-12 gap-2 items-end" data-index="${idx}">
+        <div class="col-span-4">
+            <select name="items[${idx}][product_id]" required class="w-full px-2 py-2 border rounded-lg text-sm" onchange="checkBulk(this, ${idx})">
+                ${products}
+            </select>
+        </div>
+        <div class="col-span-2">
+            <input type="number" name="items[${idx}][quantity]" step="any" required class="w-full px-2 py-2 border rounded-lg text-sm" oninput="calcRow(${idx})">
+        </div>
+        <div class="col-span-2">
+            <input type="number" name="items[${idx}][unit_price]" step="any" required class="w-full px-2 py-2 border rounded-lg text-sm" oninput="calcRow(${idx})">
+        </div>
+        <div class="col-span-2">
+            <input type="text" name="items[${idx}][roll_label]" class="w-full px-2 py-2 border rounded-lg text-sm roll-input hidden" placeholder="Roll label">
+        </div>
+        <div class="col-span-1"><span class="text-sm font-medium row-total">0</span></div>
+        <div class="col-span-1"><button type="button" onclick="removeRow(this)" class="text-red-500 hover:text-red-700">&times;</button></div>
+    </div>`;
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+function removeRow(btn) {
+    const rows = document.querySelectorAll('.item-row');
+    if (rows.length > 1) { btn.closest('.item-row').remove(); calcTotal(); }
+}
+
+function checkBulk(sel, idx) {
+    const opt = sel.selectedOptions[0];
+    const isBulk = opt?.dataset.bulk === '1';
+    const row = sel.closest('.item-row');
+    row.querySelectorAll('.roll-input, .roll-label').forEach(el => el.classList.toggle('hidden', !isBulk));
+}
+
+function calcRow(idx) {
+    const row = document.querySelector(`.item-row[data-index="${idx}"]`);
+    if (!row) return;
+    const qty = parseFloat(row.querySelector('[name*="quantity"]').value) || 0;
+    const price = parseFloat(row.querySelector('[name*="unit_price"]').value) || 0;
+    row.querySelector('.row-total').textContent = (qty * price).toLocaleString();
+    calcTotal();
+}
+
+function calcTotal() {
+    let total = 0;
+    document.querySelectorAll('.row-total').forEach(el => {
+        total += parseFloat(el.textContent.replace(/,/g, '')) || 0;
+    });
+    document.getElementById('purchaseTotal').textContent = 'Rs. ' + total.toLocaleString();
+}
+</script>
+{% endblock %}

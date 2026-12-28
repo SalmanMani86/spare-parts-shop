@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Supplier Dues - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6">
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Supplier Dues</h2>
+        <div class="bg-white rounded-xl px-4 py-2 shadow-sm border">
+            Total: <span class="font-bold text-red-600">Rs. {{ total|currency }}</span>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3 text-left text-gray-600">Supplier</th>
+                    <th class="px-4 py-3 text-left text-gray-600">Phone</th>
+                    <th class="px-4 py-3 text-right text-gray-600">We Owe</th>
+                    <th class="px-4 py-3 text-center text-gray-600">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for s in suppliers %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-2 font-medium"><a href="/suppliers/{{ s.id }}" class="text-blue-600 hover:underline">{{ s.name }}</a></td>
+                    <td class="px-4 py-2 text-gray-500">{{ s.phone or '-' }}</td>
+                    <td class="px-4 py-2 text-right text-red-600 font-semibold">Rs. {{ s.balance|currency }}</td>
+                    <td class="px-4 py-2 text-center"><a href="/suppliers/{{ s.id }}" class="text-blue-600 hover:underline text-sm">View Ledger</a></td>
+                </tr>
+                {% endfor %}
+                {% if not suppliers %}
+                <tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">No outstanding supplier dues.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

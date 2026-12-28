@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Customers - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-800">Customers</h2>
+            <p class="text-sm text-gray-500">Total Receivable: <span class="font-semibold text-orange-600">Rs. {{ total_receivable|currency }}</span></p>
+        </div>
+        <a href="/customers/add" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700">+ Add Customer</a>
+    </div>
+
+    <div class="bg-white rounded-xl p-4 shadow-sm border mb-4">
+        <form method="GET" class="flex gap-3">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search by name or phone..." class="flex-1 px-3 py-2 border rounded-lg">
+            <button type="submit" class="bg-gray-100 px-4 py-2 rounded-lg hover:bg-gray-200 border">Search</button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3 text-left text-gray-600">Name</th>
+                    <th class="px-4 py-3 text-left text-gray-600">Phone</th>
+                    <th class="px-4 py-3 text-right text-gray-600">Balance (Owes)</th>
+                    <th class="px-4 py-3 text-center text-gray-600">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for c in customers %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 font-medium"><a href="/customers/{{ c.id }}" class="text-blue-600 hover:underline">{{ c.name }}</a></td>
+                    <td class="px-4 py-3 text-gray-500">{{ c.phone or '-' }}</td>
+                    <td class="px-4 py-3 text-right {% if c.balance > 0 %}text-red-600 font-semibold{% else %}text-gray-400{% endif %}">
+                        Rs. {{ c.balance|currency }}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <a href="/customers/{{ c.id }}" class="text-blue-600 hover:underline text-sm mr-2">Ledger</a>
+                        <a href="/customers/{{ c.id }}/edit" class="text-gray-500 hover:underline text-sm">Edit</a>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not customers %}
+                <tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">No customers yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

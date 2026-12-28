@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Shop Manager{% endblock %}
+{% block content %}
+<div class="p-4 lg:p-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900">Dashboard</h2>
+            <p class="text-sm text-gray-500">Welcome back! Here's your business overview.</p>
+        </div>
+        <a href="/sales/new" class="accent-gradient-green text-white px-5 py-2.5 rounded-xl hover:shadow-lg transition-shadow font-medium flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+            New Sale
+        </a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-sm font-medium text-gray-500">Today's Sales</p>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-gray-900">Rs. {{ today_sales|currency }}</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-sm font-medium text-gray-500">Today's Purchases</p>
+                <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4"/></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-gray-900">Rs. {{ today_purchases|currency }}</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-sm font-medium text-gray-500">Monthly Sales</p>
+                <div class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-gray-900">Rs. {{ month_sales|currency }}</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-sm font-medium text-gray-500">Monthly Purchases</p>
+                <div class="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4"/></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-gray-900">Rs. {{ month_purchases|currency }}</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <div class="bg-white rounded-xl p-4 shadow-sm border">
+            <p class="text-sm text-gray-500">Total Receivable (Udhar)</p>
+            <p class="text-2xl font-bold text-orange-600">Rs. {{ total_receivable|currency }}</p>
+            <a href="/reports/credit" class="text-sm text-blue-600 hover:underline">View details &rarr;</a>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border">
+            <p class="text-sm text-gray-500">Total Payable (To Suppliers)</p>
+            <p class="text-2xl font-bold text-red-600">Rs. {{ total_payable|currency }}</p>
+            <a href="/reports/supplier-dues" class="text-sm text-blue-600 hover:underline">View details &rarr;</a>
+        </div>
+    </div>
+
+    <!-- Chart + Alerts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div class="lg:col-span-2 bg-white rounded-xl p-4 shadow-sm border">
+            <h3 class="font-semibold text-gray-700 mb-3">Last 7 Days Sales</h3>
+            <canvas id="salesChart" height="200"></canvas>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border">
+            <h3 class="font-semibold text-gray-700 mb-3">Low Stock Alerts</h3>
+            <div class="space-y-2 max-h-64 overflow-y-auto">
+                {% for p in low_stock_products %}
+                <div class="flex justify-between items-center p-2 bg-red-50 rounded text-sm">
+                    <span class="text-gray-800">{{ p.name }}</span>
+                    <span class="text-red-600 font-semibold">{{ p.stock_quantity }} {{ p.unit_type }}</span>
+                </div>
+                {% endfor %}
+                {% for r in low_stock_rolls %}
+                <div class="flex justify-between items-center p-2 bg-orange-50 rounded text-sm">
+                    <span class="text-gray-800">{{ r.product.name }} ({{ r.batch_label or 'Roll #'~r.id }})</span>
+                    <span class="text-orange-600 font-semibold">{{ r.remaining_length }}m left</span>
+                </div>
+                {% endfor %}
+                {% if not low_stock_products and not low_stock_rolls %}
+                <p class="text-sm text-gray-400">All stock levels are good.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Sales -->
+    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+        <div class="p-4 border-b flex justify-between items-center">
+            <h3 class="font-semibold text-gray-700">Recent Sales</h3>
+            <a href="/sales" class="text-sm text-blue-600 hover:underline">View all &rarr;</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-2 text-left text-gray-600">Invoice</th>
+                        <th class="px-4 py-2 text-left text-gray-600">Customer</th>
+                        <th class="px-4 py-2 text-left text-gray-600">Date</th>
+                        <th class="px-4 py-2 text-right text-gray-600">Amount</th>
+                        <th class="px-4 py-2 text-center text-gray-600">Type</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for sale in recent_sales %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-2"><a href="/sales/{{ sale.id }}" class="text-blue-600 hover:underline">{{ sale.invoice_number }}</a></td>
+                        <td class="px-4 py-2">{{ sale.customer_name }}</td>
+                        <td class="px-4 py-2">{{ sale.date.strftime('%d %b %Y') }}</td>
+                        <td class="px-4 py-2 text-right font-medium">Rs. {{ sale.total_amount|currency }}</td>
+                        <td class="px-4 py-2 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-xs {% if sale.payment_type == 'cash' %}bg-green-100 text-green-700{% else %}bg-orange-100 text-orange-700{% endif %}">
+                                {{ sale.payment_type }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not recent_sales %}
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">No sales yet. Click "New Sale" to get started.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('salesChart');
+if (ctx) {
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ last_7_days|map(attribute='date')|list|tojson }},
+            datasets: [{
+                label: 'Sales (Rs.)',
+                data: {{ last_7_days|map(attribute='total')|list|tojson }},
+                backgroundColor: 'rgba(34, 197, 94, 0.5)',
+                borderColor: 'rgb(34, 197, 94)',
+                borderWidth: 1,
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { callback: v => 'Rs. ' + v.toLocaleString() } } }
+        }
+    });
+}
+</script>
+{% endblock %}

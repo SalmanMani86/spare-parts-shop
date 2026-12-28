@@ -1,0 +1,163 @@
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from models import db, Product, Category, Roll
+
+bp = Blueprint('products', __name__, url_prefix='/products')
+
+
+@bp.route('/')
+def index():
+    category_id = request.args.get('category', type=int)
+    search = request.args.get('search', '')
+    q = Product.query.filter(Product.is_active == True)
+    if category_id:
+        q = q.filter(Product.category_id == category_id)
+    if search:
+        q = q.filter(Product.name.ilike(f'%{search}%'))
+    products = q.order_by(Product.name).all()
+    categories = Category.query.order_by(Category.name).all()
+    return render_template('products/list.html', products=products, categories=categories,
+                           selected_category=category_id, search=search)
+
+
+@bp.route('/add', methods=['GET', 'POST'])
+def add():
+    if request.method == 'POST':
+        product = Product(
+            name=request.form['name'],
+            sku=request.form.get('sku', ''),
+            category_id=request.form.get('category_id') or None,
+            unit_type=request.form['unit_type'],
+            purchase_price=float(request.form.get('purchase_price', 0)),
+            selling_price=float(request.form.get('selling_price', 0)),
+            stock_quantity=float(request.form.get('stock_quantity', 0)),
+            min_stock_level=float(request.form.get('min_stock_level', 5)),
+            is_bulk=request.form.get('unit_type') in ('meter', 'feet'),
+        )
+        db.session.add(product)
+        db.session.commit()
+
+        if product.is_bulk and float(request.form.get('initial_roll_length', 0)) > 0:
+            roll = Roll(
+                product_id=product.id,
+                batch_label=request.form.get('roll_label', 'Roll 1'),
+                total_length=float(request.form['initial_roll_length']),
+                remaining_length=float(request.form['initial_roll_length']),
+                purchase_price_per_unit=product.purchase_price,
+            )
+            db.session.add(roll)
+            db.session.commit()
+
+        flash(f'Product "{product.name}" added.', 'success')
+        return redirect(url_for('products.index'))
+
+    categories = Category.query.order_by(Category.name).all()
+    return render_template('products/add.html', categories=categories)
+
+
+@bp.route('/<int:id>/edit', methods=['GET', 'POST'])
+def edit(id):
+    product = Product.query.get_or_404(id)
+    if request.method == 'POST':
+        product.name = request.form['name']
+        product.sku = request.form.get('sku', '')
+        product.category_id = request.form.get('category_id') or None
+        product.unit_type = request.form['unit_type']
+        product.purchase_price = float(request.form.get('purchase_price', 0))
+        product.selling_price = float(request.form.get('selling_price', 0))
+        product.min_stock_level = float(request.form.get('min_stock_level', 5))
+        product.is_bulk = request.form.get('unit_type') in ('meter', 'feet')
+        if not product.is_bulk:
+            product.stock_quantity = float(request.form.get('stock_quantity', product.stock_quantity))
+        db.session.commit()
+        flash(f'Product "{product.name}" updated.', 'success')
+        return redirect(url_for('products.index'))
+
+    categories = Category.query.order_by(Category.name).all()
+    rolls = Roll.query.filter_by(product_id=id).order_by(Roll.created_at.desc()).all() if product.is_bulk else []
+    return render_template('products/edit.html', product=product, categories=categories, rolls=rolls)
+
+
+@bp.route('/<int:id>/delete', methods=['POST'])
+def delete(id):
+    product = Product.query.get_or_404(id)
+    product.is_active = False
+    db.session.commit()
+    flash(f'Product "{product.name}" removed.', 'success')
+    return redirect(url_for('products.index'))
+
+
+@bp.route('/<int:id>/add-roll', methods=['POST'])
+def add_roll(id):
+    product = Product.query.get_or_404(id)
+    roll = Roll(
+        product_id=product.id,
+        batch_label=request.form.get('batch_label', ''),
+        total_length=float(request.form['total_length']),
+        remaining_length=float(request.form['total_length']),
+        purchase_price_per_unit=float(request.form.get('price_per_unit', product.purchase_price)),
+    )
+    db.session.add(roll)
+    db.session.commit()
+    flash(f'Roll added to "{product.name}".', 'success')
+    return redirect(url_for('products.edit', id=id))
+
+
+@bp.route('/rolls/<int:roll_id>/finish', methods=['POST'])
+def finish_roll(roll_id):
+    roll = Roll.query.get_or_404(roll_id)
+    roll.status = 'finished'
+    db.session.commit()
+    flash('Roll marked as finished.', 'success')
+    return redirect(url_for('products.edit', id=roll.product_id))
+
+
+# Categories
+@bp.route('/categories', methods=['GET', 'POST'])
+def categories():
+    if request.method == 'POST':
+        name = request.form['name'].strip()
+        if name:
+            existing = Category.query.filter_by(name=name).first()
+            if not existing:
+                db.session.add(Category(name=name, description=request.form.get('description', '')))
+                db.session.commit()
+                flash(f'Category "{name}" added.', 'success')
+            else:
+                flash(f'Category "{name}" already exists.', 'warning')
+        return redirect(url_for('products.categories'))
+    cats = Category.query.order_by(Category.name).all()
+    return render_template('products/categories.html', categories=cats)
+
+
+@bp.route('/categories/<int:id>/delete', methods=['POST'])
+def delete_category(id):
+    cat = Category.query.get_or_404(id)
+    Product.query.filter_by(category_id=id).update({'category_id': None})
+    db.session.delete(cat)
+    db.session.commit()
+    flash(f'Category "{cat.name}" deleted.', 'success')
+    return redirect(url_for('products.categories'))
+
+
+# API endpoints for sales form
+@bp.route('/api/search')
+def api_search():
+    q = request.args.get('q', '')
+    products = Product.query.filter(
+        Product.is_active == True,
+        Product.name.ilike(f'%{q}%')
+    ).limit(20).all()
+    result = []
+    for p in products:
+        item = {
+            'id': p.id, 'name': p.name, 'sku': p.sku,
+            'unit_type': p.unit_type, 'selling_price': p.selling_price,
+            'is_bulk': p.is_bulk, 'stock': p.current_stock,
+        }
+        if p.is_bulk:
+            active_rolls = [{'id': r.id, 'label': r.batch_label or f'Roll #{r.id}',
+                             'remaining': r.remaining_length}
+                            for r in p.rolls if r.status == 'active']
+            item['rolls'] = active_rolls
+        result.append(item)
+    return jsonify(result)
