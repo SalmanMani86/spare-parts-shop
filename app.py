@@ -21,7 +21,7 @@ db.init_app(app)
 backup_mgr = BackupManager(DB_PATH, BACKUP_DIR, interval_hours=4)
 app.config['BACKUP_MANAGER'] = backup_mgr
 
-from blueprints import dashboard, products, sales, purchases, customers, suppliers, reports, settings
+from blueprints import dashboard, products, sales, purchases, customers, suppliers, reports, settings, search
 app.register_blueprint(dashboard.bp)
 app.register_blueprint(products.bp)
 app.register_blueprint(sales.bp)
@@ -30,6 +30,7 @@ app.register_blueprint(customers.bp)
 app.register_blueprint(suppliers.bp)
 app.register_blueprint(reports.bp)
 app.register_blueprint(settings.bp)
+app.register_blueprint(search.bp)
 
 
 def init_db():
