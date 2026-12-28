@@ -240,3 +240,33 @@ def api_search():
             item['rolls'] = active_rolls
         result.append(item)
     return jsonify(result)
+
+
+@bp.route('/api/quick-update/<int:id>', methods=['POST'])
+def api_quick_update(id):
+    product = Product.query.get_or_404(id)
+    data = request.get_json()
+    field = data.get('field')
+    value = data.get('value')
+    if field == 'stock_quantity':
+        product.stock_quantity = float(value)
+    elif field == 'purchase_price':
+        product.purchase_price = float(value)
+    elif field == 'selling_price':
+        product.selling_price = float(value)
+    elif field == 'min_stock_level':
+        product.min_stock_level = float(value)
+    else:
+        return jsonify({'error': 'Invalid field'}), 400
+    db.session.commit()
+    margin = 0
+    if product.purchase_price > 0:
+        margin = round((product.selling_price - product.purchase_price) / product.purchase_price * 100)
+    return jsonify({
+        'success': True,
+        'stock': product.current_stock,
+        'purchase_price': product.purchase_price,
+        'selling_price': product.selling_price,
+        'margin': margin,
+        'is_low_stock': product.is_low_stock,
+    })
