@@ -16,6 +16,10 @@
             body { background: white; }
         }
         .print-only { display: none; }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0); }
+        @media (max-width: 1023px) {
+            main { padding-bottom: 5rem !important; }
+        }
         /* Smooth transitions */
         .sidebar-link { transition: all 0.15s ease; }
         /* Custom scrollbar */
@@ -182,6 +186,34 @@
 <!-- Mobile overlay -->
 <div onclick="document.getElementById('sidebar').classList.add('-translate-x-full');this.classList.add('hidden')"
      class="lg:hidden fixed inset-0 bg-black/30 backdrop-blur-sm z-20 hidden" id="sidebar-overlay"></div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-30 no-print safe-bottom">
+    <div class="grid grid-cols-5 h-16">
+        <a href="/" class="flex flex-col items-center justify-center gap-0.5 {% if request.path == '/' %}text-brand-600{% else %}text-gray-400{% endif %}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span class="text-[10px] font-medium">Home</span>
+        </a>
+        <a href="/products" class="flex flex-col items-center justify-center gap-0.5 {% if '/products' in request.path %}text-brand-600{% else %}text-gray-400{% endif %}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            <span class="text-[10px] font-medium">Products</span>
+        </a>
+        <a href="/sales/new" class="flex flex-col items-center justify-center -mt-4">
+            <div class="w-12 h-12 rounded-full accent-gradient-green flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v12m6-6H6"/></svg>
+            </div>
+            <span class="text-[10px] font-medium text-gray-500 mt-0.5">Sale</span>
+        </a>
+        <a href="/sales" class="flex flex-col items-center justify-center gap-0.5 {% if request.path == '/sales' or request.path == '/sales/' %}text-brand-600{% else %}text-gray-400{% endif %}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <span class="text-[10px] font-medium">Sales</span>
+        </a>
+        <a href="/customers" class="flex flex-col items-center justify-center gap-0.5 {% if '/customers' in request.path %}text-brand-600{% else %}text-gray-400{% endif %}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="text-[10px] font-medium">Customers</span>
+        </a>
+    </div>
+</nav>
 
 <!-- Global Search Script -->
 <script>

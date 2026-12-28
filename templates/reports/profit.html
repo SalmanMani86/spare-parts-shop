@@ -44,7 +44,7 @@
 
     <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
         <div class="p-4 border-b"><h3 class="font-semibold text-gray-700">Profit by Product</h3></div>
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto"><table class="w-full text-sm">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-4 py-3 text-left text-gray-600">Product</th>
@@ -66,6 +66,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 {% endblock %}

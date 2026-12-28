@@ -2,12 +2,12 @@
 {% block title %}Customers - Shop Manager{% endblock %}
 {% block content %}
 <div class="p-4 lg:p-6 space-y-4">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-            <h2 class="text-2xl font-bold text-gray-900">Customers</h2>
+            <h2 class="text-xl sm:text-2xl font-bold text-gray-900">Customers</h2>
             <p class="text-sm text-gray-500">Total Receivable: <span class="font-bold text-orange-600">Rs. {{ total_receivable|currency }}</span></p>
         </div>
-        <a href="/customers/add" class="accent-gradient text-white px-5 py-2.5 rounded-xl hover:shadow-lg transition-shadow font-medium text-sm flex items-center gap-2">
+        <a href="/customers/add" class="accent-gradient text-white px-5 py-2.5 rounded-xl hover:shadow-lg transition-shadow font-medium text-sm flex items-center justify-center gap-2 w-full sm:w-auto">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
             Add Customer
         </a>
@@ -25,6 +25,7 @@
 
     {% if customers %}
     <div class="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden">
+        <div class="overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-gray-50/80">
                 <tr>
@@ -56,6 +57,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
     {% else %}
     <div class="bg-white rounded-2xl shadow-card border border-gray-100 p-12 text-center">
