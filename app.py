@@ -11,10 +11,15 @@ DB_PATH = os.path.join(DATA_DIR, 'shop.db')
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(BACKUP_DIR, exist_ok=True)
 
+UPLOAD_DIR = os.path.join(BASE_DIR, 'static', 'uploads', 'products')
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'shop-manager-secret-key-change-in-production'
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['UPLOAD_FOLDER'] = UPLOAD_DIR
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5MB max
 
 db.init_app(app)
 

@@ -5,6 +5,9 @@ data/shop.db
 # Backups (local only — synced via Google Drive)
 backups/
 
+# Uploaded images (user data, not code)
+static/uploads/products/
+
 # Python
 __pycache__/
 *.py[cod]

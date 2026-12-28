@@ -39,6 +39,7 @@ class Product(db.Model):
     selling_price = db.Column(db.Float, default=0)
     stock_quantity = db.Column(db.Float, default=0)  # for piece items
     min_stock_level = db.Column(db.Float, default=5)
+    image = db.Column(db.String(300), default='')
     is_bulk = db.Column(db.Boolean, default=False)  # True for wire, pipe (sold by cutting)
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.now)

@@ -167,12 +167,18 @@ searchInput.addEventListener('input', function() {
                     searchResults.innerHTML = '<div class="p-3 text-gray-400 text-sm">No products found</div>';
                 } else {
                     searchResults.innerHTML = data.map(p => `
-                        <div class="p-3 hover:bg-gray-50 cursor-pointer border-b last:border-0" onclick='selectProduct(${JSON.stringify(p)})'>
-                            <div class="flex justify-between">
-                                <span class="font-medium">${p.name}</span>
-                                <span class="text-green-600 font-medium">Rs. ${p.selling_price.toLocaleString()}</span>
+                        <div class="p-3 hover:bg-gray-50 cursor-pointer border-b last:border-0 flex items-center gap-3" onclick='selectProduct(${JSON.stringify(p)})'>
+                            ${p.image
+                                ? `<img src="${p.image}" class="w-10 h-10 rounded-lg object-cover border border-gray-200 flex-shrink-0">`
+                                : `<div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></div>`
+                            }
+                            <div class="flex-1 min-w-0">
+                                <div class="flex justify-between">
+                                    <span class="font-medium truncate">${p.name}</span>
+                                    <span class="text-green-600 font-medium flex-shrink-0 ml-2">Rs. ${p.selling_price.toLocaleString()}</span>
+                                </div>
+                                <div class="text-xs text-gray-500">Stock: ${p.stock} ${p.unit_type}${p.is_bulk ? ' (bulk)' : ''}</div>
                             </div>
-                            <div class="text-xs text-gray-500">Stock: ${p.stock} ${p.unit_type}${p.is_bulk ? ' (bulk)' : ''}</div>
                         </div>
                     `).join('');
                 }

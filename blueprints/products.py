@@ -1,7 +1,26 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+import os
+import uuid
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
+from werkzeug.utils import secure_filename
 from models import db, Product, Category, Roll
 
 bp = Blueprint('products', __name__, url_prefix='/products')
+
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'gif'}
+
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def save_product_image(file):
+    if file and file.filename and allowed_file(file.filename):
+        ext = file.filename.rsplit('.', 1)[1].lower()
+        filename = f'{uuid.uuid4().hex}.{ext}'
+        filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        return filename
+    return ''
 
 
 @bp.route('/')
@@ -22,6 +41,7 @@ def index():
 @bp.route('/add', methods=['GET', 'POST'])
 def add():
     if request.method == 'POST':
+        image_filename = save_product_image(request.files.get('image'))
         product = Product(
             name=request.form['name'],
             sku=request.form.get('sku', ''),
@@ -32,6 +52,7 @@ def add():
             stock_quantity=float(request.form.get('stock_quantity', 0)),
             min_stock_level=float(request.form.get('min_stock_level', 5)),
             is_bulk=request.form.get('unit_type') in ('meter', 'feet'),
+            image=image_filename,
         )
         db.session.add(product)
         db.session.commit()
@@ -68,6 +89,18 @@ def edit(id):
         product.is_bulk = request.form.get('unit_type') in ('meter', 'feet')
         if not product.is_bulk:
             product.stock_quantity = float(request.form.get('stock_quantity', product.stock_quantity))
+        new_image = save_product_image(request.files.get('image'))
+        if new_image:
+            if product.image:
+                old_path = os.path.join(current_app.config['UPLOAD_FOLDER'], product.image)
+                if os.path.exists(old_path):
+                    os.remove(old_path)
+            product.image = new_image
+        if request.form.get('remove_image') == '1' and product.image:
+            old_path = os.path.join(current_app.config['UPLOAD_FOLDER'], product.image)
+            if os.path.exists(old_path):
+                os.remove(old_path)
+            product.image = ''
         db.session.commit()
         flash(f'Product "{product.name}" updated.', 'success')
         return redirect(url_for('products.index'))
@@ -184,6 +217,7 @@ def api_search():
             'id': p.id, 'name': p.name, 'sku': p.sku,
             'unit_type': p.unit_type, 'selling_price': p.selling_price,
             'is_bulk': p.is_bulk, 'stock': p.current_stock,
+            'image': f'/static/uploads/products/{p.image}' if p.image else '',
         }
         if p.is_bulk:
             active_rolls = [{'id': r.id, 'label': r.batch_label or f'Roll #{r.id}',
