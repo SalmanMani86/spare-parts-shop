@@ -20,6 +20,8 @@ class ShopSettings(db.Model):
     whatsapp_apikey = db.Column(db.String(100), default='')
     whatsapp_auto_enabled = db.Column(db.Boolean, default=False)
     whatsapp_auto_time = db.Column(db.String(10), default='22:00')
+    greenapi_instance_id = db.Column(db.String(50), default='')
+    greenapi_api_url = db.Column(db.String(200), default='')
     created_at = db.Column(db.DateTime, default=datetime.now)
 
 

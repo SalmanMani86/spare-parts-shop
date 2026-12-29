@@ -51,6 +51,8 @@ def init_db():
                 'whatsapp_apikey': "VARCHAR(100) DEFAULT ''",
                 'whatsapp_auto_enabled': "BOOLEAN DEFAULT 0",
                 'whatsapp_auto_time': "VARCHAR(10) DEFAULT '22:00'",
+                'greenapi_instance_id': "VARCHAR(50) DEFAULT ''",
+                'greenapi_api_url': "VARCHAR(200) DEFAULT ''",
             }
             for col, col_type in new_cols.items():
                 if col not in columns:

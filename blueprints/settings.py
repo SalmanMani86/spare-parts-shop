@@ -76,8 +76,10 @@ def restore_backup(filename):
 def whatsapp():
     settings = ShopSettings.query.first()
     if request.method == 'POST':
-        settings.whatsapp_number = request.form.get('whatsapp_number', '').strip()
-        settings.whatsapp_apikey = request.form.get('whatsapp_apikey', '').strip()
+        settings.greenapi_instance_id = request.form.get('instance_id', '').strip()
+        settings.greenapi_api_url = request.form.get('api_url', '').strip().rstrip('/')
+        settings.whatsapp_apikey = request.form.get('api_token', '').strip()
+        settings.whatsapp_number = request.form.get('phone_number', '').strip()
         settings.whatsapp_auto_enabled = request.form.get('whatsapp_auto_enabled') == 'on'
         settings.whatsapp_auto_time = request.form.get('whatsapp_auto_time', '22:00')
         db.session.commit()
@@ -89,21 +91,24 @@ def whatsapp():
 @bp.route('/whatsapp/test', methods=['POST'])
 def whatsapp_test():
     settings = ShopSettings.query.first()
-    if not settings or not settings.whatsapp_number or not settings.whatsapp_apikey:
-        return jsonify({'error': 'Configure WhatsApp number and API key first'}), 400
+    if not settings or not settings.greenapi_instance_id or not settings.whatsapp_apikey:
+        return jsonify({'error': 'Configure Green API settings first'}), 400
+    if not settings.greenapi_api_url or not settings.whatsapp_number:
+        return jsonify({'error': 'Configure API URL and phone number first'}), 400
     msg = build_low_stock_message(current_app._get_current_object())
     if not msg:
         msg = '✅ *Shop Manager Test*\nWhatsApp alerts are working! No low stock items right now.'
-    success = send_whatsapp(settings.whatsapp_number, settings.whatsapp_apikey, msg)
+    success = send_whatsapp(settings.greenapi_api_url, settings.greenapi_instance_id,
+                           settings.whatsapp_apikey, settings.whatsapp_number, msg)
     if success:
         return jsonify({'success': True, 'message': 'Alert sent to your WhatsApp!'})
-    return jsonify({'error': 'Failed to send. Check your number and API key.'}), 400
+    return jsonify({'error': 'Failed to send. Check your Green API settings.'}), 400
 
 
 @bp.route('/whatsapp/send-now', methods=['POST'])
 def whatsapp_send_now():
     settings = ShopSettings.query.first()
-    if not settings or not settings.whatsapp_number or not settings.whatsapp_apikey:
+    if not settings or not settings.greenapi_instance_id or not settings.whatsapp_apikey:
         flash('Configure WhatsApp settings first.', 'error')
         return redirect(url_for('settings.whatsapp'))
     success = send_low_stock_alert(current_app._get_current_object())
