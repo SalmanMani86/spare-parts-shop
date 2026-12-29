@@ -39,6 +39,7 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200), nullable=False)
     sku = db.Column(db.String(50), default='')
+    location = db.Column(db.String(100), default='')
     category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=True)
     unit_type = db.Column(db.String(20), default='piece')  # piece, meter, kg, liter, feet
     purchase_price = db.Column(db.Float, default=0)

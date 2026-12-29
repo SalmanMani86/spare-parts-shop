@@ -58,6 +58,11 @@ def init_db():
                 if col not in columns:
                     db.session.execute(text(f'ALTER TABLE shop_settings ADD COLUMN {col} {col_type}'))
             db.session.commit()
+        if 'products' in inspector.get_table_names():
+            prod_cols = [c['name'] for c in inspector.get_columns('products')]
+            if 'location' not in prod_cols:
+                db.session.execute(text("ALTER TABLE products ADD COLUMN location VARCHAR(100) DEFAULT ''"))
+                db.session.commit()
         if not ShopSettings.query.first():
             default_settings = ShopSettings(
                 shop_name='AC & Refrigerant Spare Parts',

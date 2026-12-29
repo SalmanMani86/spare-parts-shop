@@ -50,6 +50,7 @@ def add():
         product = Product(
             name=request.form['name'],
             sku=request.form.get('sku', ''),
+            location=request.form.get('location', ''),
             category_id=request.form.get('category_id') or None,
             unit_type=request.form['unit_type'],
             purchase_price=float(request.form.get('purchase_price', 0)),
@@ -86,6 +87,7 @@ def edit(id):
     if request.method == 'POST':
         product.name = request.form['name']
         product.sku = request.form.get('sku', '')
+        product.location = request.form.get('location', '')
         product.category_id = request.form.get('category_id') or None
         product.unit_type = request.form['unit_type']
         product.purchase_price = float(request.form.get('purchase_price', 0))
